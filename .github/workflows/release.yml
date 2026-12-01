@@ -23,6 +23,8 @@ jobs:
         run: npm run build
       - name: Smoke Test
         run: npm run smoke:test
+      - name: Canary in Lambda container
+        run: npm run canary:local
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
         with:
