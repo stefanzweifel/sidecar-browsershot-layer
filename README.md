@@ -132,7 +132,7 @@ This project uses GitHub Actions for automation.
 - Runs the local smoke test.
 - Runs the local canary test (renders a page with Chromium in the Lambda container image).
 
-Dependabot opens update PRs monthly. Minor and patch updates are merged automatically once CI passes. Major updates need a manual review.
+Dependabot opens update PRs monthly. The `dependabot-merge` job in `ci.yml` merges minor and patch updates after `build-test` passes. Major updates need a manual review.
 
 ### Release (Tags `v*`)
 

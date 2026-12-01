@@ -40,7 +40,7 @@ All `bin/` scripts accept `--stage <test|prod>`, `--profile <name>`, `--regions 
 
 ## Dependency updates
 
-Dependabot opens PRs monthly. `dependabot-auto-merge.yml` enables auto-merge for minor and patch updates; a ruleset on `main` requires the `build-test` check. Majors are merged by hand.
+Dependabot opens PRs monthly. The `dependabot-merge` job in `ci.yml` merges minor and patch updates after `build-test` passes in the same run. There is no branch protection or ruleset on `main`. Majors are merged by hand.
 
 ## Release Process
 
