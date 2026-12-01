@@ -10,6 +10,15 @@ export S3_BUCKET_BASE="wnx-sidecar-layers"
 export LOCAL_FILENAME="sidecar-browsershot-layer.zip"
 export LAMBDA_RUNTIME="${LAMBDA_RUNTIME:-nodejs24.x}"
 
+# Chromium used by the canaries. Keep both values in line with the
+# chrome-aws-lambda layer that sidecar-browsershot uses. shelfio builds each
+# layer version from one @sparticuz/chromium release (see .tag_version in
+# https://github.com/shelfio/chrome-aws-lambda-layer). Layer 117 is v153.0.0.
+# The layer version differs per region: check the shelfio README before
+# changing CANARY_REGION.
+export CHROMIUM_VERSION="${CHROMIUM_VERSION:-153.0.0}"
+export CHROMIUM_LAYER_VERSION="${CHROMIUM_LAYER_VERSION:-117}"
+
 # Function to parse arguments
 parse_args() {
     while [ "$#" -gt 0 ]; do
