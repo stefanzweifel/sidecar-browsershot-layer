@@ -1,0 +1,73 @@
+name: Monthly Release
+
+# Dependabot opens its monthly update on the 1st and the dependabot-merge job
+# in ci.yml merges it. On the 3rd, this workflow creates a GitHub release if
+# the puppeteer-core version on main has no tag yet. Creating the release
+# pushes the tag, which starts release.yml. The release is created with the
+# GitHub App token because tags created with GITHUB_TOKEN don't start other
+# workflows.
+
+on:
+  schedule:
+    - cron: "0 6 3 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Release even if the puppeteer-core version already has a tag"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "npm"
+      - run: npm ci
+      - name: Determine tag
+        id: version
+        run: |
+          PUPPETEER_VERSION=$(npm list puppeteer-core --json | jq -r '.dependencies["puppeteer-core"].version')
+          DATE=$(date -u +%Y-%m-%d)
+          TAG="v${PUPPETEER_VERSION}-${DATE}"
+
+          if [ -n "$(git tag -l "v${PUPPETEER_VERSION}-*")" ] && [ "$FORCE" != "true" ]; then
+            echo "puppeteer-core ${PUPPETEER_VERSION} has already been released."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -n "$(git tag -l "$TAG")" ]; then
+            echo "Tag $TAG already exists."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=v${PUPPETEER_VERSION} - ${DATE}" >> "$GITHUB_OUTPUT"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+        env:
+          FORCE: ${{ inputs.force }}
+      - name: Create GitHub App token
+        if: steps.version.outputs.release == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Create release
+        if: steps.version.outputs.release == 'true'
+        run: gh release create "$TAG" --target "$(git rev-parse HEAD)" --generate-notes --title "$TITLE"
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ steps.version.outputs.title }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}

@@ -101,3 +101,40 @@ jobs:
           commit_message: "docs: update layer ARNs for ${{ github.ref_name }}"
           file_pattern: README.md
           branch: main
+
+  # Attaches layer-arns.json to the GitHub release and tells sidecar-browsershot
+  # about the new layer versions. Its update-layer-versions workflow downloads
+  # the file and opens a pull request.
+  publish-release:
+    needs: deploy-prod
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Write layer-arns.json
+        run: bin/layer-arns-json.sh --stage prod > layer-arns.json
+      - name: Attach layer-arns.json to the release
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --generate-notes --title "$(echo "$TAG" | sed 's/-\([0-9]\{4\}-\)/ - \1/')"
+          fi
+          gh release upload "$TAG" layer-arns.json --clobber
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: sidecar-browsershot
+      - name: Notify sidecar-browsershot
+        run: gh api repos/stefanzweifel/sidecar-browsershot/dispatches -f event_type=layer-released -f "client_payload[tag]=$TAG"
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
