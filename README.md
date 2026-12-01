@@ -153,7 +153,7 @@ Dependabot opens update PRs monthly. The `dependabot-merge` job in `ci.yml` merg
   - `AWS_ROLE_ARN`: The ARN of the IAM role for GitHub Actions to assume.
   - `RELEASE_APP_PRIVATE_KEY`: The private key of the GitHub App that creates the monthly release and notifies sidecar-browsershot.
 - **Variables**:
-  - `RELEASE_APP_ID`: The ID of that GitHub App. The App needs Contents and Pull requests write access and must be installed on this repository and on sidecar-browsershot.
+  - `RELEASE_CLIENT_ID`: The Client ID of that GitHub App. The App needs Contents and Pull requests write access and must be installed on this repository and on sidecar-browsershot.
 - **IAM Permissions**: The role needs permissions for S3 (PutObject), Lambda (PublishLayerVersion, AddLayerVersionPermission, Create/Update/Invoke Function, GetLayerVersion on the chrome-aws-lambda layer), and IAM (GetRole).
 - **Canary Role**: A role named `sidecar-browsershot-layer-canary-role` must exist for the canary Lambda function to use.
 
