@@ -134,17 +134,26 @@ This project uses GitHub Actions for automation.
 
 Dependabot opens update PRs monthly. The `dependabot-merge` job in `ci.yml` merges minor and patch updates after `build-test` passes. Major updates need a manual review.
 
+### Monthly Release
+
+`monthly-release.yml` runs on the 3rd of each month. If the `puppeteer-core` version on `main` has no tag yet, it creates a GitHub release and tag (`v<puppeteer-version>-<date>`), which starts the release workflow. Run it by hand with `force` to release the same `puppeteer-core` version again.
+
 ### Release (Tags `v*`)
 
 1. **Build**: Creates the production artifact.
 2. **Test Canary**: Deploys the artifact to the `test` namespace in `us-east-1` and runs the canary invoke test.
 3. **Production Deployment**: After manual approval in GitHub Environments (`production`), publishes the layer to all supported regions under the `prod` namespace.
+4. **Update README**: Commits the new ARNs to `main`.
+5. **Publish Release**: Attaches `layer-arns.json` (region → ARN and version) to the GitHub release and sends a `layer-released` event to sidecar-browsershot. Its `update-layer-versions` workflow opens a pull request that updates `resources/layers.json`.
 
 #### Setup Requirements
 
 - **AWS OIDC**: GitHub Actions should be configured to authenticate via OIDC.
 - **Secrets**:
   - `AWS_ROLE_ARN`: The ARN of the IAM role for GitHub Actions to assume.
+  - `RELEASE_APP_PRIVATE_KEY`: The private key of the GitHub App that creates the monthly release and notifies sidecar-browsershot.
+- **Variables**:
+  - `RELEASE_CLIENT_ID`: The Client ID of that GitHub App. The App needs Contents and Pull requests write access and must be installed on this repository and on sidecar-browsershot.
 - **IAM Permissions**: The role needs permissions for S3 (PutObject), Lambda (PublishLayerVersion, AddLayerVersionPermission, Create/Update/Invoke Function, GetLayerVersion on the chrome-aws-lambda layer), and IAM (GetRole).
 - **Canary Role**: A role named `sidecar-browsershot-layer-canary-role` must exist for the canary Lambda function to use.
 

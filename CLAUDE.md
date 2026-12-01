@@ -44,12 +44,15 @@ Dependabot opens PRs monthly. The `dependabot-merge` job in `ci.yml` merges mino
 
 ## Release Process
 
+`monthly-release.yml` runs on the 3rd of each month and creates a GitHub release (and tag) with the GitHub App token if the `puppeteer-core` version on `main` has no tag yet. Tags created with `GITHUB_TOKEN` would not start `release.yml`.
+
 Releases are triggered by pushing a git tag matching `v*`. The GitHub Actions release workflow (`release.yml`) runs:
 
 1. **Build** — creates artifact, runs smoke test
 2. **Canary test** — deploys to `test` namespace in `us-east-1`, invokes canary Lambda (requires "testing" environment approval)
 3. **Production deploy** — publishes to all regions under `prod` namespace (requires "production" environment approval)
 4. **Update README** — auto-commits updated ARNs to `main`
+5. **Publish release** — attaches `layer-arns.json` (`bin/layer-arns-json.sh`) to the GitHub release and sends a `layer-released` `repository_dispatch` to sidecar-browsershot, whose `update-layer-versions.yml` opens a PR updating `resources/layers.json`
 
 Version format for tags: `v<puppeteer-version>-<date>` (e.g., `v24.37.5-2026-03-07`). Use `bin/release-version.sh` to generate the version string.
 
