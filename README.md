@@ -59,9 +59,24 @@ Verify the generated ZIP structure and that `puppeteer-core` can be required.
 npm run smoke:test
 ```
 
+### Local Canary Test
+
+Run the canary handler in the official AWS Lambda Node 24 container image. The handler loads `puppeteer-core` from the layer, launches Chromium from [`@sparticuz/chromium`](https://github.com/Sparticuz/chromium) (the package inside the chrome-aws-lambda layer) and renders a page to PNG and PDF. Requires Docker.
+
+```shell
+npm run build
+npm run canary:local
+```
+
+The Chromium version is set by `CHROMIUM_VERSION` in `bin/config.sh`. Keep it in line with the chrome-aws-lambda layer that sidecar-browsershot uses. Override it to test another version:
+
+```shell
+CHROMIUM_VERSION=158.0.0 npm run canary:local
+```
+
 ### AWS Canary Test
 
-Deploy the layer to the `test` namespace in the canary region, then create and invoke a small Lambda function to verify it works in a real AWS environment.
+Deploy the layer to the `test` namespace in the canary region, then create and invoke a small Lambda function with this layer and the chrome-aws-lambda layer (`CHROMIUM_LAYER_VERSION` in `bin/config.sh`). The function renders a page to PNG and PDF.
 
 ```shell
 # Deploy canary (publishes test layer and updates canary Lambda)
@@ -115,6 +130,9 @@ This project uses GitHub Actions for automation.
 
 - Builds the layer ZIP.
 - Runs the local smoke test.
+- Runs the local canary test (renders a page with Chromium in the Lambda container image).
+
+Dependabot opens update PRs monthly. The `dependabot-merge` job in `ci.yml` merges minor and patch updates after `build-test` passes. Major updates need a manual review.
 
 ### Release (Tags `v*`)
 
@@ -127,7 +145,7 @@ This project uses GitHub Actions for automation.
 - **AWS OIDC**: GitHub Actions should be configured to authenticate via OIDC.
 - **Secrets**:
   - `AWS_ROLE_ARN`: The ARN of the IAM role for GitHub Actions to assume.
-- **IAM Permissions**: The role needs permissions for S3 (PutObject), Lambda (PublishLayerVersion, AddLayerVersionPermission, Create/Update/Invoke Function), and IAM (GetRole).
+- **IAM Permissions**: The role needs permissions for S3 (PutObject), Lambda (PublishLayerVersion, AddLayerVersionPermission, Create/Update/Invoke Function, GetLayerVersion on the chrome-aws-lambda layer), and IAM (GetRole).
 - **Canary Role**: A role named `sidecar-browsershot-layer-canary-role` must exist for the canary Lambda function to use.
 
 ## Changelog

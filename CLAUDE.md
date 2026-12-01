@@ -14,7 +14,7 @@ Works in combination with [shelfio/chrome-aws-lambda-layer](https://github.com/s
 npm ci                # Install dependencies (use ci, not install, for reproducible builds)
 npm run build         # Build the layer ZIP → dist/sidecar-browsershot-layer.zip
 npm run smoke:test    # Verify the ZIP structure and that puppeteer-core can be required
-npm run canary:local  # Run the canary handler in the AWS Lambda Node 24 container image (needs Docker)
+npm run canary:local  # Render a page with the layer + @sparticuz/chromium in the AWS Lambda Node 24 container image (needs Docker)
 ```
 
 ### AWS deployment (requires aws CLI, jq, and configured AWS credentials)
@@ -34,8 +34,13 @@ All `bin/` scripts accept `--stage <test|prod>`, `--profile <name>`, `--regions 
 - **`bin/config.sh`** — Shared configuration (regions, naming conventions, argument parsing) sourced by all other scripts.
 - **`bin/create-layer-zip.sh`** — Build script: strips TypeScript types, `.d.ts` files, READMEs, and other unnecessary files from `node_modules`, then creates a compressed ZIP under `dist/` with the `nodejs/node_modules/` directory structure that Lambda expects.
 - **`bin/smoke-test-zip.sh`** — Extracts the ZIP to a temp directory and verifies `puppeteer-core` can be `require()`'d.
-- **`bin/canary/handler.js`** — Minimal Lambda handler that requires `puppeteer-core` and returns its version. Used by `canary-deploy.sh` and `canary-invoke.sh` to validate the layer in a real AWS environment.
+- **`bin/canary/handler.js`** — Lambda handler that loads `puppeteer-core` from this layer and `@sparticuz/chromium` from the chrome-aws-lambda layer, renders a page to PNG and PDF, and returns the versions. Used by `canary-local.sh` (Lambda container image) and by `canary-deploy.sh` / `canary-invoke.sh` (real AWS).
+- **Chromium version** — `CHROMIUM_VERSION` and `CHROMIUM_LAYER_VERSION` in `bin/config.sh` must match the chrome-aws-lambda layer that sidecar-browsershot uses.
 - **`bin/publish-layer.sh`** — Uploads the ZIP to per-region S3 buckets, publishes as a Lambda layer version, and optionally makes it public.
+
+## Dependency updates
+
+Dependabot opens PRs monthly. The `dependabot-merge` job in `ci.yml` merges minor and patch updates after `build-test` passes in the same run. There is no branch protection or ruleset on `main`. Majors are merged by hand.
 
 ## Release Process
 

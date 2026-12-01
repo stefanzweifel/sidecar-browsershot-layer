@@ -33,6 +33,15 @@ LAYER_ARN=$(aws lambda list-layer-versions \
 
 echo "Latest layer version: $LATEST_VERSION (ARN: $LAYER_ARN)"
 
+# Chromium layer from shelfio/chrome-aws-lambda-layer. The canary launches
+# Chromium from it and renders a page. See CHROMIUM_LAYER_VERSION in config.sh.
+CHROMIUM_LAYER_ARN="arn:aws:lambda:${REGION}:764866452798:layer:chrome-aws-lambda:${CHROMIUM_LAYER_VERSION}"
+echo "Chromium layer: $CHROMIUM_LAYER_ARN"
+
+# Chromium needs more memory and time than a plain require() check.
+CANARY_MEMORY_SIZE=2048
+CANARY_TIMEOUT=60
+
 # 2. Create/update canary Lambda
 echo "Ensuring canary Lambda $CANARY_LAMBDA_NAME exists.. . "
 
@@ -74,8 +83,10 @@ if aws lambda get-function --function-name "$CANARY_LAMBDA_NAME" --region "$REGI
     aws lambda update-function-configuration \
         --region "$REGION" \
         --function-name "$CANARY_LAMBDA_NAME" \
-        --layers "$LAYER_ARN" \
+        --layers "$LAYER_ARN" "$CHROMIUM_LAYER_ARN" \
         --runtime "$LAMBDA_RUNTIME" \
+        --timeout "$CANARY_TIMEOUT" \
+        --memory-size "$CANARY_MEMORY_SIZE" \
         $AWS_PROFILE_ARG > /dev/null
 
     echo "Waiting for Lambda function configuration update to complete.. . "
@@ -97,9 +108,9 @@ else
         --handler handler.handler \
         --role "$ROLE_ARN" \
         --zip-file "fileb://$TMP_ZIP" \
-        --layers "$LAYER_ARN" \
-        --timeout 30 \
-        --memory-size 512 \
+        --layers "$LAYER_ARN" "$CHROMIUM_LAYER_ARN" \
+        --timeout "$CANARY_TIMEOUT" \
+        --memory-size "$CANARY_MEMORY_SIZE" \
         $AWS_PROFILE_ARG > /dev/null
 
     echo "Waiting for Lambda function to be active.. . "

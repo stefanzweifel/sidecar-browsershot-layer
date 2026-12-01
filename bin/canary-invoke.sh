@@ -36,7 +36,7 @@ OK=$(cat "$RESPONSE_FILE" | jq -r '.ok')
 VERSION=$(cat "$RESPONSE_FILE" | jq -r '.puppeteerCoreVersion')
 
 if [ "$OK" = "true" ] && [ "$VERSION" = "$EXPECTED_VERSION" ]; then
-    echo "Canary SUCCESS: ok=true, version=$VERSION"
+    echo "Canary SUCCESS: ok=true, version=$VERSION, browser=$(jq -r '.browserVersion' "$RESPONSE_FILE")"
 else
     echo "Canary FAILED: ok=$OK, version=$VERSION (expected $EXPECTED_VERSION)"
     exit 1
